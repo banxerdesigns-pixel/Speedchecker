@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PeakSpeed — Internet Speed Test</title>
+    <meta
+      name="description"
+      content="A sleek, mountain-themed internet speed tester. Measures ping and jitter only."
+    />
+    <link rel="preconnect" href="https://speed.cloudflare.com" crossorigin />
+    <style>
+      :root {
+        --bg1: #0b1026; /* night indigo */
+        --bg2: #1b254b; /* deep slate */
+        --accent: #8ef0ff; /* glacier blue */
+        --accent-2: #b084f5; /* aurora purple */
+        --card: rgba(255, 255, 255, 0.05);
+        --card-2: rgba(255, 255, 255, 0.08);
+        --text: #eaf2ff;
+        --muted: #a9b5d4;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        --radius: 22px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto,
+          "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji",
+          "Segoe UI Emoji";
+        color: var(--text);
+        background: linear-gradient(180deg, var(--bg1) 0%, var(--bg2) 100%);
+        overflow-x: hidden;
+      }
+      /* Mountain background */
+      .mountains {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0.45;
+        background: radial-gradient(
+            1200px 600px at 70% -10%,
+            rgba(142, 240, 255, 0.35),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 400px at 20% 0%,
+            rgba(176, 132, 245, 0.25),
+            transparent 55%
+          );
+      }
+      .mountains svg {
+        width: 140%;
+        max-width: none;
+        position: absolute;
+        bottom: -10vh;
+        left: -10%;
+        filter: drop-shadow(0 40px 60px rgba(0, 0, 0, 0.35));
+      }
+
+      header {
+        max-width: 1100px;
+        margin: 48px auto 16px;
+        padding: 0 20px;
+      }
+      .badge {
+        display: inline-flex;
+        gap: 8px;
+        align-items: center;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--muted);
+        font-size: 12px;
+        letter-spacing: 0.3px;
+        backdrop-filter: blur(6px);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+      }
+      .title {
+        font-size: clamp(28px, 5vw, 44px);
+        margin: 12px 0 6px;
+        font-weight: 800;
+        letter-spacing: 0.3px;
+        background: linear-gradient(90deg, #fff, var(--accent));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .subtitle {
+        color: var(--muted);
+        margin: 0;
+        max-width: 60ch;
+      }
+
+      .app {
+        max-width: 1100px;
+        margin: 28px auto 60px;
+        padding: 0 20px;
+        display: grid;
+        grid-template-columns: 1.2fr 0.8fr;
+        gap: 20px;
+      }
+      @media (max-width: 900px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      .panel {
+        background: linear-gradient(180deg, var(--card-2), transparent);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .panel .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(6px);
+      }
+      .panel .head h2 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        color: #e9eeff;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 14px;
+        padding: 18px;
+      }
+      @media (max-width: 700px) {
+        .grid {
+          grid-template-columns: repeat(1, 1fr);
+        }
+      }
+
+      .card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 18px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        min-height: 118px;
+        justify-content: space-between;
+      }
+      .label {
+        font-size: 12px;
+        color: var(--muted);
+        letter-spacing: 0.3px;
+      }
+      .value {
+        font-size: clamp(22px, 3.2vw, 30px);
+        font-weight: 800;
+      }
+      .unit {
+        font-size: 12px;
+        opacity: 0.85;
+        margin-left: 6px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .hint {
+        font-size: 11px;
+        color: var(--muted);
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+        padding: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .btn {
+        cursor: pointer;
+        user-select: none;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, 0.1),
+          rgba(255, 255, 255, 0.04)
+        );
+        color: #fff;
+        padding: 12px 16px;
+        border-radius: 999px;
+        font-weight: 700;
+        letter-spacing: 0.3px;
+        box-shadow: var(--shadow);
+        transition: transform 0.05s ease, filter 0.15s ease;
+      }
+      .btn:hover {
+        filter: brightness(1.05);
+      }
+      .btn:active {
+        transform: translateY(1px) scale(0.99);
+      }
+      .btn.primary {
+        background: linear-gradient(90deg, var(--accent), var(--accent-2));
+        color: #0b1026;
+        border: none;
+      }
+      .btn.ghost {
+        background: rgba(255, 255, 255, 0.03);
+      }
+
+      .ring-wrap {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+      .ring {
+        width: clamp(180px, 40vw, 260px);
+        height: auto;
+      }
+      .ring text {
+        font-family: inherit;
+        font-weight: 800;
+        font-size: 28px;
+        fill: #fff;
+      }
+
+      .log {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+          "Liberation Mono", "Courier New", monospace;
+        font-size: 12px;
+        color: var(--muted);
+        padding: 14px 18px;
+        max-height: 180px;
+        overflow: auto;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(0, 0, 0, 0.15);
+      }
+      .log b {
+        color: #fff;
+      }
+
+      footer {
+        max-width: 1100px;
+        margin: 0 auto 40px;
+        padding: 0 20px;
+        color: var(--muted);
+        font-size: 12px;
+        text-align: center;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mountains" aria-hidden="true">
+      <svg
+        viewBox="0 0 1440 420"
+        preserveAspectRatio="xMidYMax slice"
+        role="img"
+        aria-label="Decorative mountains"
+      >
+        <defs>
+          <linearGradient id="mtnA" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#b5eaff" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#7e9cc7" stop-opacity="0.08" />
+          </linearGradient>
+          <linearGradient id="mtnB" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#d0b3ff" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#7e9cc7" stop-opacity="0.06" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 340 L160 260 L240 300 L360 200 L540 320 L660 240 L800 320 L980 220 L1140 300 L1280 240 L1440 320 L1440 420 L0 420 Z"
+          fill="url(#mtnA)"
+        />
+        <path
+          d="M0 360 L120 300 L240 340 L360 260 L520 340 L680 260 L820 340 L980 260 L1140 320 L1300 300 L1440 340 L1440 420 L0 420 Z"
+          fill="url(#mtnB)"
+        />
+      </svg>
+    </div>
+    <header>
+      <div class="badge">⛰️ PeakSpeed • Mountain edition</div>
+      <h1 class="title">Measure your internet speed with style.</h1>
+      <p class="subtitle">
+        One-tap test for <b>Ping</b> and <b>Jitter</b>.
+      </p>
+    </header>
+    <main class="app">
+      <section class="panel">
+        <div class="head">
+          <h2>Live Speed Dial</h2>
+          <div id="status" class="label">Idle</div>
+        </div>
+        <div class="ring-wrap">
+          <svg
+            class="ring"
+            viewBox="0 0 220 220"
+            role="img"
+            aria-label="Speed dial"
+          >
+            <circle
+              cx="110"
+              cy="110"
+              r="96"
+              fill="none"
+              stroke="rgba(255,255,255,.15)"
+              stroke-width="18"
+              stroke-linecap="round"
+            />
+            <circle
+              id="dial"
+              cx="110"
+              cy="110"
+              r="96"
+              fill="none"
+              stroke="url(#grad)"
+              stroke-width="18"
+              stroke-linecap="round"
+              stroke-dasharray="603"
+              stroke-dashoffset="603"
+              transform="rotate(-90 110 110)"
+            />
+            <defs>
+              <linearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--accent)" />
+                <stop offset="100%" stop-color="var(--accent-2)" />
+              </linearGradient>
+            </defs>
+            <text x="110" y="106" text-anchor="middle" id="dialValue">0</text>
+            <text x="110" y="128" text-anchor="middle" class="label">ms</text>
+          </svg>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="label">Ping</div>
+            <div class="value">
+              <span id="ping">–</span><span class="unit">ms</span>
+            </div>
+            <div class="hint" id="pingHint">Latency to test server</div>
+          </div>
+          <div class="card">
+            <div class="label">Jitter</div>
+            <div class="value">
+              <span id="jitter">–</span><span class="unit">ms</span>
+            </div>
+            <div class="hint">Stability of latency</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="startBtn" class="btn primary">Start Test</button>
+          <button id="stopBtn" class="btn ghost">Stop</button>
+        </div>
+        <div id="log" class="log" aria-live="polite"></div>
+      </section>
+      <aside class="panel">
+        <div class="head"><h2>About this test</h2></div>
+        <div style="padding:18px; display:flex; flex-direction:column; gap:12px;">
+          <p>
+            🔹 This tool measures your internet <b>Ping</b> and <b>Jitter</b> by
+            sending requests to public servers.<br/>
+            🔹 No backend server or external dependencies are required.<br/>
+            🔹 Results represent network latency and connection stability.
+          </p>
+        </div>
+      </aside>
+    </main>
+    <footer>
+      Contact: <a href="mailto:businesswithbanxer@gmail.com">businesswithbanxer@gmail.com</a>
+    </footer>
+
+    <script>
+      const logEl = document.getElementById("log");
+      const statusEl = document.getElementById("status");
+      const dial = document.getElementById("dial");
+      const dialValue = document.getElementById("dialValue");
+      const pingEl = document.getElementById("ping");
+      const jitterEl = document.getElementById("jitter");
+      const startBtn = document.getElementById("startBtn");
+      const stopBtn = document.getElementById("stopBtn");
+
+      let abortController = null;
+      const CDN = "https://speed.cloudflare.com";
+
+      function log(msg) {
+        const time = new Date().toLocaleTimeString();
+        logEl.innerHTML = `[${time}] ${msg}<br>` + logEl.innerHTML;
+      }
+
+      function setStatus(text) {
+        statusEl.textContent = text;
+      }
+
+      function setDialProgress(ms) {
+        const capped = Math.max(0, Math.min(500, ms || 0));
+        const ratio = 1 - capped / 500;
+        const circumference = 2 * Math.PI * 96;
+        const offset = circumference * (1 - ratio);
+        dial.setAttribute("stroke-dashoffset", offset.toFixed(1));
+        dialValue.textContent = (ms || 0).toFixed(0);
+      }
+
+      async function measurePing(iterations = 10) {
+        const url = `${CDN}/__down?bytes=16&ts=`;
+        const times = [];
+        for (let i = 0; i < iterations; i++) {
+          const start = performance.now();
+          try {
+            await fetch(url + Math.random(), {
+              cache: "no-store",
+              signal: abortController.signal,
+            });
+            const dt = performance.now() - start;
+            times.push(dt);
+            setStatus(`Pinging… ${i + 1}/${iterations}`);
+          } catch (e) {
+            if (abortController.signal.aborted) throw e;
+            log(`Ping failed: ${e.message}`);
+          }
+        }
+        const avg = times.reduce((a, b) => a + b, 0) / times.length;
+        const mean = avg || NaN;
+        const variance =
+          times.length > 1
+            ? times.reduce((acc, t) => acc + Math.pow(t - mean, 2), 0) /
+              (times.length - 1)
+            : 0;
+        const jitter = Math.sqrt(variance);
+        return { mean, jitter };
+      }
+
+      function setText(el, val, decimals = 2) {
+        if (Number.isNaN(val)) {
+          el.textContent = "—";
+          return;
+        }
+        el.textContent = (+val).toFixed(decimals);
+      }
+
+      async function run() {
+        if (abortController) abortController.abort();
+        abortController = new AbortController();
+        setStatus("Starting…");
+        log("Starting speed test");
+
+        setDialProgress(0);
+        setText(pingEl, NaN);
+        setText(jitterEl, NaN);
+
+        try {
+          const { mean, jitter } = await measurePing(10);
+          setText(pingEl, mean, 0);
+          setText(jitterEl, jitter, 0);
+          setDialProgress(mean);
+          log(`Ping ${mean.toFixed(0)} ms • Jitter ${jitter.toFixed(0)} ms`);
+
+          setStatus("Done");
+        } catch (e) {
+          if (e.name === "AbortError") {
+            setStatus("Stopped");
+            log("Test aborted by user.");
+          } else {
+            setStatus("Error");
+            log("Error: " + e.message);
+          }
+        }
+      }
+
+      startBtn.addEventListener("click", run);
+      stopBtn.addEventListener("click", () => {
+        if (abortController) abortController.abort();
+      });
+    </script>
+  </body>
+</html>
